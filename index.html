@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Grafana &amp; Friends - RSVP</title>
+  <style>
+    body { font-family: Arial, Helvetica, sans-serif; background:#f4f4f4; text-align:center; padding:35px 15px; color:#242424; margin:0; }
+    .card { max-width:480px; margin:auto; background:#fff; border-radius:16px; padding:32px 20px; box-shadow:0 6px 24px rgba(0,0,0,0.08); }
+    h1 { margin:0 0 12px; font-size:26px; }
+    p.msg { font-size:16px; line-height:1.5; margin:0 0 16px; }
+    .emoji { font-size:44px; margin:10px 0; }
+    img.gif { display:block; max-width:100%; max-height:240px; margin:16px auto; border-radius:12px; object-fit:contain; }
+    button { border:0; cursor:pointer; color:#fff; border-radius:10px; padding:16px 26px; font-size:17px; font-weight:bold; font-family:inherit; margin-top:22px; }
+    button:disabled { opacity:.7; cursor:default; }
+    .yes { background:#238636; } .no { background:#cf4444; }
+    .foot { color:#888; font-size:13px; margin:24px 0 0; }
+    .vibe { background:#fffbeb; border:1px solid #fde68a; border-radius:10px; padding:10px 12px; color:#4b5563; font-size:13px; line-height:1.45; margin:14px 0 0;
+            font-family:'Comic Sans MS','Chalkboard SE','Bradley Hand',cursive,sans-serif; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1 id="title">Učitavam...</h1>
+    <p class="msg" id="msg"></p>
+    <div id="visual"><div class="emoji">📅</div></div>
+    <div id="actions"></div>
+    <p class="foot">Grafana &amp; Friends · FIDIT, Radmile Matejčić 2, Rijeka</p>
+    <div class="vibe">Vibe code-ao sam ovu automatizaciju mailova u 2 ujutro — ako negdje zapne, samo mi reply-aj na mail s odgovorom :)</div>
+  </div>
+
+  <script>
+    // Isti /exec URL kao CONFIG.WEB_APP_URL u Apps Scriptu
+    var WEB_APP_URL = "https://script.google.com/macros/s/AKfycbyBg0jluQneXjj5mPHSnNh7b4SJK1hvsUJnQ8czX1umehOspWcD2aQxW_dFFN9asfMktQ/exec";
+    var EVENT_DATE = "10. prosinca 2026. u 18:00";
+    var GIF_ALT = "Ovdje je trebao biti smiješan GIF neke mačke (vibe coding u akciji)";
+
+    var params = new URLSearchParams(location.search);
+    var token = (params.get("token") || "").trim();
+    var response = (params.get("response") || "").trim();
+
+    var $title = document.getElementById("title");
+    var $msg = document.getElementById("msg");
+    var $visual = document.getElementById("visual");
+    var $actions = document.getElementById("actions");
+
+    function show(title, msg) {
+      $title.textContent = title;
+      $msg.textContent = msg;
+      document.title = title;
+    }
+
+    if (!token || (response !== "yes" && response !== "no")) {
+      show("Neispravan link", "Ovaj link nije valjan ili nedostaju podaci.");
+    } else {
+      var attending = response === "yes";
+      show(
+        attending ? "Potvrđuješ dolazak?" : "Ne možeš doći ovaj put?",
+        attending
+          ? "Jedan klik i upisujemo te na popis za " + EVENT_DATE + "."
+          : "Nema brige, samo potvrdi ispod da znamo okvirni broj ljudi za hranu i piće."
+      );
+
+      var btnText = attending ? "POTVRDI DOLAZAK" : "POTVRDI ODSUTNOST";
+      var btn = document.createElement("button");
+      btn.className = attending ? "yes" : "no";
+      btn.textContent = btnText;
+      $actions.appendChild(btn);
+
+      btn.addEventListener("click", function () {
+        btn.disabled = true;
+        btn.textContent = "Spremam...";
+
+        var url = WEB_APP_URL +
+          "?api=1&token=" + encodeURIComponent(token) +
+          "&response=" + encodeURIComponent(response);
+
+        // credentials: "omit" = bez Google kolačića, kao incognito
+        fetch(url, { method: "GET", credentials: "omit", redirect: "follow" })
+          .then(function (res) { return res.json(); })
+          .then(function (r) {
+            show(r.title, r.message);
+            $visual.innerHTML = "";
+            if (r.gif) {
+              var img = document.createElement("img");
+              img.className = "gif";
+              img.src = r.gif;
+              img.alt = GIF_ALT;
+              $visual.appendChild(img);
+            } else {
+              $visual.innerHTML = '<div class="emoji">📅</div>';
+            }
+            if (r.ok) {
+              $actions.innerHTML = "";
+            } else {
+              btn.disabled = false;
+              btn.textContent = btnText;
+            }
+          })
+          .catch(function (err) {
+            btn.disabled = false;
+            btn.textContent = btnText;
+            $msg.textContent = "Ups, nešto je zapelo (" + err.message + "). Probaj ponovno ili samo odgovori na mail.";
+          });
+      });
+    }
+  </script>
+</body>
+</html>
